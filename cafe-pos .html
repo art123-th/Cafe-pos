@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RinczCafe — POS System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #f5f6fa;
+  --white:    #ffffff;
+  --sidebar:  #1a1d27;
+  --sidebar2: #252836;
+  --accent:   #ff6b2b;
+  --accent2:  #ff8c5a;
+  --green:    #22c55e;
+  --yellow:   #f59e0b;
+  --red:      #ef4444;
+  --blue:     #3b82f6;
+  --text:     #1e2235;
+  --muted:    #8b92a5;
+  --border:   #e8eaf0;
+  --card:     #ffffff;
+  --radius:   14px;
+  --shadow:   0 2px 16px rgba(0,0,0,0.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:220px;background:var(--sidebar);display:flex;flex-direction:column;padding:0;flex-shrink:0}
+.sidebar-brand{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.07)}
+.brand-logo{width:38px;height:38px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px}
+.brand-name{font-family:'Prompt',sans-serif;font-size:16px;font-weight:600;color:#fff;letter-spacing:0.5px}
+.brand-sub{font-size:11px;color:rgba(255,255,255,0.35);letter-spacing:1px;text-transform:uppercase}
+.sidebar-nav{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:all 0.2s;color:rgba(255,255,255,0.45);font-size:14px;font-weight:400;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,0.07)}
+.nav-item.active{color:#fff;background:var(--accent);font-weight:500}
+.nav-item .nav-icon{font-size:17px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;min-width:20px;text-align:center}
+.nav-item.active .nav-badge{background:rgba(255,255,255,0.3)}
+.sidebar-footer{padding:16px 12px;border-top:1px solid rgba(255,255,255,0.07)}
+.user-row{display:flex;align-items:center;gap:10px}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:16px}
+.user-info .name{font-size:13px;font-weight:500;color:#fff}
+.user-info .status{font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px}
+.user-info .status::before{content:'●';font-size:8px}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.page{display:none;flex:1;overflow:auto;flex-direction:column}
+.page.active{display:flex}
+
+/* ── Page Header ── */
+.page-header{padding:28px 32px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-title{font-family:'Prompt',sans-serif;font-size:22px;font-weight:600;color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:10px;border:none;cursor:pointer;font-family:'Sarabun',sans-serif;font-size:14px;font-weight:500;transition:all 0.2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(255,107,43,0.35)}
+.btn-ghost{background:var(--white);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+
+/* ── Cards ── */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border)}
+
+/* ══════════════════════
+   PAGE 1: DASHBOARD
+══════════════════════ */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:24px 32px}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:20px;border:1px solid var(--border);position:relative;overflow:hidden;transition:transform 0.2s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.stat-card::after{content:'';position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;opacity:0.08}
+.stat-card.orange::after{background:var(--accent)}
+.stat-card.green::after{background:var(--green)}
+.stat-card.blue::after{background:var(--blue)}
+.stat-card.yellow::after{background:var(--yellow)}
+.stat-icon{font-size:22px;margin-bottom:12px}
+.stat-val{font-family:'Prompt',sans-serif;font-size:26px;font-weight:700;color:var(--text)}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px;font-weight:400}
+.stat-change{font-size:11px;margin-top:8px;font-weight:500}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--red)}
+.dashboard-grid{display:grid;grid-template-columns:1fr 340px;gap:20px;padding:0 32px 32px}
+.chart-placeholder{height:220px;background:linear-gradient(135deg,#fff9f5 0%,#fff3ec 100%);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;position:relative;overflow:hidden}
+.chart-bars{display:flex;align-items:flex-end;gap:8px;height:160px;padding:0 20px;width:100%;position:absolute;bottom:20px}
+.chart-bar{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:0.85;transition:opacity 0.2s;cursor:pointer}
+.chart-bar:hover{opacity:1}
+.recent-orders{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.order-item{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--bg);border-radius:10px}
+.order-meta{font-size:12px;color:var(--muted)}
+.order-amount{font-weight:600;font-size:14px;color:var(--accent)}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-green{background:#dcfce7;color:#16a34a}
+.badge-yellow{background:#fef9c3;color:#a16207}
+.badge-red{background:#fee2e2;color:#dc2626}
+.badge-blue{background:#dbeafe;color:#1d4ed8}
+.badge-gray{background:#f3f4f6;color:#6b7280}
+
+/* ══════════════════════
+   PAGE 2: ORDERS
+══════════════════════ */
+.orders-board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;padding:24px 32px;flex:1}
+.board-col{display:flex;flex-direction:column;gap:12px}
+.col-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:10px;font-weight:600;font-size:14px;margin-bottom:4px}
+.col-header.waiting{background:#fff7f0;color:#c2440f;border:1px solid #ffd5b8}
+.col-header.cooking{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.col-header.done{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.col-count{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700}
+.col-header.waiting .col-count{background:#ff6b2b;color:#fff}
+.col-header.cooking .col-count{background:#f59e0b;color:#fff}
+.col-header.done .col-count{background:#22c55e;color:#fff}
+.order-card{background:#fff;border-radius:12px;padding:16px;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,0.05);transition:all 0.2s}
+.order-card:hover{box-shadow:0 4px 20px rgba(0,0,0,0.1)}
+.order-card.new-order{border-left:4px solid var(--red)}
+.order-card.cooking-order{border-left:4px solid var(--yellow)}
+.order-card.done-order{border-left:4px solid var(--green);opacity:0.75}
+.order-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.order-table{font-weight:600;font-size:15px}
+.order-id{font-size:11px;color:var(--muted);margin-top:2px}
+.order-status-badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:8px}
+.new-badge{background:#fee2e2;color:#dc2626}
+.cooking-badge{background:#fef3c7;color:#d97706}
+.done-badge{background:#dcfce7;color:#16a34a}
+.order-items{margin-bottom:12px;display:flex;flex-direction:column;gap:6px}
+.order-line{display:flex;justify-content:space-between;font-size:13px}
+.order-note{font-size:12px;color:var(--muted);margin-top:2px;font-style:italic}
+.order-price{font-weight:600;color:var(--text)}
+.order-btn{width:100%;padding:10px;border-radius:8px;border:none;cursor:pointer;font-family:'Sarabun',sans-serif;font-size:13px;font-weight:600;transition:all 0.2s;margin-bottom:6px}
+.accept-btn{background:var(--accent);color:#fff}
+.accept-btn:hover{background:var(--accent2)}
+.done-btn{background:var(--green);color:#fff}
+.done-btn:hover{background:#16a34a}
+.cancel-btn-small{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.cancel-btn-small:hover{border-color:var(--red);color:var(--red)}
+.order-actions{display:flex;gap:8px}
+.order-time{font-size:11px;color:var(--muted);margin-top:8px}
+
+/* ══════════════════════
+   PAGE 3: CATALOG
+══════════════════════ */
+.catalog-toolbar{padding:20px 32px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.search-box{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 14px;flex:1;max-width:320px}
+.search-box input{border:none;outline:none;font-family:'Sarabun',sans-serif;font-size:14px;color:var(--text);width:100%;background:transparent}
+.search-box input::placeholder{color:var(--muted)}
+.filter-tabs{display:flex;gap:6px}
+.filter-tab{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all 0.2s;font-family:'Sarabun',sans-serif}
+.filter-tab:hover,.filter-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.catalog-table{margin:0 32px 32px;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border)}
+.table-head{display:grid;grid-template-columns:60px 1fr 120px 100px 110px 100px 80px;gap:0;background:#f8f9fc;padding:12px 20px;border-bottom:1px solid var(--border)}
+.th{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+.table-row{display:grid;grid-template-columns:60px 1fr 120px 100px 110px 100px 80px;gap:0;padding:14px 20px;border-bottom:1px solid var(--border);align-items:center;transition:background 0.2s}
+.table-row:last-child{border-bottom:none}
+.table-row:hover{background:#fafbff}
+.product-img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.product-name{font-size:14px;font-weight:500}
+.product-desc{font-size:12px;color:var(--muted);margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.cat-pill{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.cat-coffee{background:#fff0e8;color:#c2440f}
+.cat-bakery{background:#f0fdf4;color:#166534}
+.price-cost{font-size:13px;color:var(--muted)}
+.price-sell{font-size:14px;font-weight:600;color:var(--text)}
+.toggle-wrap{display:flex;align-items:center}
+.toggle{width:40px;height:22px;background:#e2e8f0;border-radius:11px;position:relative;cursor:pointer;transition:background 0.2s;border:none;outline:none}
+.toggle.on{background:var(--green)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.2)}
+.toggle.on::after{left:21px}
+.edit-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:6px;border-radius:6px;transition:all 0.2s}
+.edit-btn:hover{background:var(--bg);color:var(--accent)}
+.recommend-badge{display:inline-flex;align-items:center;gap:4px;background:#fff9c4;color:#a16207;font-size:11px;padding:2px 8px;border-radius:20px;margin-left:6px}
+
+/* ══════════════════════
+   PAGE 4: CASHIER
+══════════════════════ */
+.cashier-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:24px 32px;flex:1}
+.cashier-tables{display:flex;flex-direction:column;gap:10px}
+.table-item{background:#fff;border-radius:12px;padding:16px 20px;border:2px solid var(--border);cursor:pointer;transition:all 0.2s}
+.table-item:hover{border-color:var(--accent);transform:translateY(-1px)}
+.table-item.selected{border-color:var(--accent);background:#fff9f5;box-shadow:0 0 0 3px rgba(255,107,43,0.1)}
+.table-name{font-weight:600;font-size:15px}
+.table-info{font-size:12px;color:var(--muted);margin-top:4px}
+.table-price{font-size:18px;font-weight:700;color:var(--accent)}
+.bill-panel{background:#fff;border-radius:var(--radius);border:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.bill-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.bill-title{font-family:'Prompt',sans-serif;font-size:16px;font-weight:600}
+.bill-table-tag{font-size:12px;color:var(--accent);font-weight:500}
+.bill-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+.bill-section-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.bill-line{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;font-size:14px}
+.bill-line:last-child{margin-bottom:0}
+.bill-item-name{flex:1}
+.bill-item-note{font-size:12px;color:var(--muted);margin-top:2px}
+.bill-item-price{font-weight:600;margin-left:12px}
+.bill-status{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.status-waiting{background:#fef9c3;color:#a16207}
+.status-done{background:#dcfce7;color:#166534}
+.payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.pay-method{padding:14px;border-radius:10px;border:2px solid var(--border);cursor:pointer;text-align:center;transition:all 0.2s}
+.pay-method:hover,.pay-method.selected{border-color:var(--accent);background:#fff9f5}
+.pay-method-icon{font-size:22px;margin-bottom:6px}
+.pay-method-label{font-size:12px;font-weight:500;color:var(--text)}
+.bill-totals{padding:16px 20px;border-top:1px solid var(--border);margin-top:auto}
+.total-row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px;color:var(--muted)}
+.grand-total{display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:var(--accent);padding-top:8px;border-top:1px solid var(--border);margin-top:4px}
+.pay-btn{margin:16px 20px;padding:16px;border-radius:12px;background:var(--accent);color:#fff;border:none;cursor:pointer;font-family:'Prompt',sans-serif;font-size:16px;font-weight:600;width:calc(100% - 40px);transition:all 0.2s;box-shadow:0 4px 16px rgba(255,107,43,0.3)}
+.pay-btn:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 6px 24px rgba(255,107,43,0.4)}
+.pay-note{text-align:center;font-size:11px;color:var(--muted);padding:0 20px 16px}
+
+/* ══════════════════════
+   PAGE 5: SETTINGS
+══════════════════════ */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:24px 32px}
+.settings-section{background:#fff;border-radius:var(--radius);border:1px solid var(--border);padding:24px}
+.settings-title{font-family:'Prompt',sans-serif;font-size:15px;font-weight:600;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:14px;font-weight:500}
+.setting-desc{font-size:12px;color:var(--muted);margin-top:2px}
+.setting-input{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:'Sarabun',sans-serif;font-size:13px;outline:none;width:180px;color:var(--text)}
+.setting-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,107,43,0.1)}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:18px;padding:28px;width:480px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,0.2);animation:modalIn 0.25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(0.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-title{font-family:'Prompt',sans-serif;font-size:18px;font-weight:600;margin-bottom:20px}
+.form-group{margin-bottom:16px}
+.form-label{font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px;display:block}
+.form-input{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'Sarabun',sans-serif;font-size:14px;outline:none;color:var(--text);transition:border-color 0.2s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,107,43,0.1)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;z-index:2000;transform:translateY(80px);opacity:0;transition:all 0.3s;max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--green)}
+.toast.error{background:var(--red)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">☕</div>
+    <div class="brand-name">RinczCafe</div>
+    <div class="brand-sub">Executive Portal</div>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span> ภาพรวมธุรกิจ
+    </button>
+    <button class="nav-item" data-page="orders">
+      <span class="nav-icon">📋</span> จัดการออร์เดอร์
+      <span class="nav-badge" id="orderBadge">2</span>
+    </button>
+    <button class="nav-item" data-page="catalog">
+      <span class="nav-icon">📖</span> จัดการเมนู
+    </button>
+    <button class="nav-item" data-page="cashier">
+      <span class="nav-icon">💳</span> จุดชำระเงิน
+    </button>
+    <button class="nav-item" data-page="settings">
+      <span class="nav-icon">⚙️</span> ตั้งค่าร้าน
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="user-avatar">👤</div>
+      <div class="user-info">
+        <div class="name">admin</div>
+        <div class="status">Online</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══════════════════════════════════
+     PAGE 1: DASHBOARD
+══════════════════════════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div class="page-title">ภาพรวมธุรกิจ</div>
+    <div style="font-size:13px;color:var(--muted)" id="currentDate"></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card orange">
+      <div class="stat-icon">💰</div>
+      <div class="stat-val">฿12,450</div>
+      <div class="stat-label">ยอดขายวันนี้</div>
+      <div class="stat-change up">▲ +18% จากเมื่อวาน</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">🧾</div>
+      <div class="stat-val">84</div>
+      <div class="stat-label">ออร์เดอร์วันนี้</div>
+      <div class="stat-change up">▲ +12 ออร์เดอร์</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-icon">🍽️</div>
+      <div class="stat-val">฿148</div>
+      <div class="stat-label">ค่าเฉลี่ยต่อบิล</div>
+      <div class="stat-change down">▼ -3% จากเดือนก่อน</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-icon">⭐</div>
+      <div class="stat-val">4.8</div>
+      <div class="stat-label">คะแนนความพึงพอใจ</div>
+      <div class="stat-change up">▲ จาก 142 รีวิว</div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="card" style="padding:20px">
+      <div style="font-weight:600;font-size:15px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+        ยอดขายรายสัปดาห์
+        <span style="font-size:12px;color:var(--muted);font-weight:400">7 วันที่ผ่านมา</span>
+      </div>
+      <div class="chart-placeholder">
+        <div class="chart-bars" id="chartBars"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted);padding:0 20px" id="chartLabels"></div>
+    </div>
+
+    <div class="card" style="padding:20px">
+      <div style="font-weight:600;font-size:15px;margin-bottom:14px">ออร์เดอร์ล่าสุด</div>
+      <div id="recentOrders"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PAGE 2: ORDERS
+══════════════════════════════════ -->
+<div class="page" id="page-orders">
+  <div class="page-header">
+    <div class="page-title">Live Order Terminal</div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--green)">
+      <span style="width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;animation:pulse 2s infinite"></span>
+      Real-time Sync Active
+    </div>
+  </div>
+  <div class="orders-board" id="ordersBoard"></div>
+</div>
+
+<!-- ══════════════════════════════════
+     PAGE 3: CATALOG
+══════════════════════════════════ -->
+<div class="page" id="page-catalog">
+  <div class="page-header">
+    <div class="page-title">จัดการเมนู (Catalog)</div>
+    <button class="btn btn-primary" onclick="openAddModal()">+ เพิ่มเมนูใหม่</button>
+  </div>
+  <div class="catalog-toolbar">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" placeholder="ค้นหาเมนู..." oninput="filterCatalog(this.value)" id="searchInput">
+    </div>
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" data-cat="all">ทั้งหมด</button>
+      <button class="filter-tab" data-cat="Coffee">Coffee</button>
+      <button class="filter-tab" data-cat="Bakery">Bakery</button>
+      <button class="filter-tab" data-cat="Tea">Tea</button>
+    </div>
+  </div>
+  <div class="catalog-table">
+    <div class="table-head">
+      <div class="th">รูป</div>
+      <div class="th">ชื่อเมนู</div>
+      <div class="th">หมวดหมู่</div>
+      <div class="th">ต้นทุน</div>
+      <div class="th">ราคาขาย</div>
+      <div class="th">Sold Out</div>
+      <div class="th">จัดการ</div>
+    </div>
+    <div id="catalogBody"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PAGE 4: CASHIER
+══════════════════════════════════ -->
+<div class="page" id="page-cashier">
+  <div class="page-header">
+    <div class="page-title">จุดชำระเงิน (Cashier)</div>
+  </div>
+  <div class="cashier-layout">
+    <div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">โต๊ะที่รอชำระเงิน</div>
+      <div id="cashierTables"></div>
+    </div>
+    <div class="bill-panel" id="billPanel">
+      <div style="display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;color:var(--muted);gap:10px;font-size:14px">
+        <div style="font-size:40px">💳</div>
+        <div>เลือกโต๊ะเพื่อดูรายละเอียด</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PAGE 5: SETTINGS
+══════════════════════════════════ -->
+<div class="page" id="page-settings">
+  <div class="page-header">
+    <div class="page-title">ตั้งค่าร้าน</div>
+    <button class="btn btn-primary" onclick="showToast('บันทึกการตั้งค่าเรียบร้อย','success')">💾 บันทึก</button>
+  </div>
+  <div class="settings-grid">
+    <div class="settings-section">
+      <div class="settings-title">🏪 ข้อมูลร้านค้า</div>
+      <div class="setting-row">
+        <div><div class="setting-label">ชื่อร้าน</div><div class="setting-desc">ชื่อที่แสดงบนใบเสร็จ</div></div>
+        <input class="setting-input" value="RinczCafe">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">เบอร์โทรศัพท์</div><div class="setting-desc">ติดต่อร้าน</div></div>
+        <input class="setting-input" value="02-xxx-xxxx">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">ที่อยู่</div><div class="setting-desc">แสดงบนใบเสร็จ</div></div>
+        <input class="setting-input" value="กรุงเทพมหานคร">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">VAT (%)</div><div class="setting-desc">อัตราภาษี</div></div>
+        <input class="setting-input" value="7" type="number">
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">🪑 จัดการโต๊ะ</div>
+      <div id="tableSettings"></div>
+      <button class="btn btn-ghost" style="margin-top:14px;width:100%" onclick="showToast('เพิ่มโต๊ะสำเร็จ','success')">+ เพิ่มโต๊ะ</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">🖨️ การพิมพ์ใบเสร็จ</div>
+      <div class="setting-row">
+        <div><div class="setting-label">เครื่องพิมพ์</div><div class="setting-desc">ชื่อเครื่องพิมพ์</div></div>
+        <input class="setting-input" value="EPSON TM-T82">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">พิมพ์อัตโนมัติ</div><div class="setting-desc">เมื่อชำระเงินสำเร็จ</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">แสดง QR PromptPay</div><div class="setting-desc">บนใบเสร็จ</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">🔔 การแจ้งเตือน</div>
+      <div class="setting-row">
+        <div><div class="setting-label">แจ้งเตือนออร์เดอร์ใหม่</div><div class="setting-desc">เสียงและการแจ้งเตือน</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">แจ้งเตือนสต็อกต่ำ</div><div class="setting-desc">เมื่อวัตถุดิบใกล้หมด</div></div>
+        <button class="toggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add/Edit Product Modal ── -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">เพิ่มเมนูใหม่</div>
+    <div class="form-group">
+      <label class="form-label">ชื่อเมนู (TH)</label>
+      <input class="form-input" id="f_name" placeholder="เช่น คาปูชิโน่เย็น">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ชื่อเมนู (EN)</label>
+      <input class="form-input" id="f_nameEn" placeholder="Iced Cappuccino">
+    </div>
+    <div class="form-group">
+      <label class="form-label">คำอธิบาย</label>
+      <input class="form-input" id="f_desc" placeholder="บรรยายสั้น ๆ...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">หมวดหมู่</label>
+        <select class="form-input" id="f_cat">
+          <option>Coffee</option>
+          <option>Bakery</option>
+          <option>Tea</option>
+          <option>Juice</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emoji รูปภาพ</label>
+        <input class="form-input" id="f_emoji" placeholder="☕" maxlength="2">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">ต้นทุน (฿)</label>
+        <input class="form-input" id="f_cost" type="number" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ราคาขาย (฿)</label>
+        <input class="form-input" id="f_price" type="number" placeholder="0">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveProduct()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<style>
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+</style>
+
+<script>
+// ════════════════════════════════
+// CONFIG — เปลี่ยน URL ให้ตรงกับ server
+// ════════════════════════════════
+const API = 'http://localhost:4000/api';
+
+// ════════════════════════════════
+// STATE
+// ════════════════════════════════
+let products      = [];
+let orders        = [];
+let selectedTable = null;   // { name, orderIds }
+let selectedPayMethod = null;
+let editingId     = null;
+let currentFilter = 'all';
+
+// ════════════════════════════════
+// API HELPERS
+// ════════════════════════════════
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'API error');
+    return data;
+  } catch (err) {
+    showToast('⚠️ ' + err.message, 'error');
+    throw err;
+  }
+}
+
+// ════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════
+const pageLoaders = {
+  dashboard: loadDashboard,
+  orders:    loadOrders,
+  catalog:   loadCatalog,
+  cashier:   loadCashier,
+  settings:  () => {},
+};
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const page = btn.dataset.page;
+    document.getElementById('page-' + page).classList.add('active');
+    if (pageLoaders[page]) pageLoaders[page]();
+  });
+});
+
+// ════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════
+async function loadDashboard() {
+  const d = new Date();
+  document.getElementById('currentDate').textContent =
+    d.toLocaleDateString('th-TH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  try {
+    const stats = await apiFetch('/stats/today');
+
+    // Stats cards
+    document.querySelector('.stat-card.orange .stat-val').textContent =
+      '฿' + Number(stats.revenue).toLocaleString();
+    document.querySelector('.stat-card.green .stat-val').textContent =
+      stats.order_count;
+    document.querySelector('.stat-card.blue .stat-val').textContent =
+      '฿' + stats.avg_bill;
+
+    // Weekly chart
+    const weekly = stats.weekly || [];
+    const vals   = weekly.map(w => Number(w.revenue));
+    const labels = weekly.map(w => {
+      const day = new Date(w.day);
+      return ['อา','จ','อ','พ','พฤ','ศ','ส'][day.getDay()];
+    });
+    const max = Math.max(...vals, 1);
+    document.getElementById('chartBars').innerHTML =
+      vals.map(v => `<div class="chart-bar" style="height:${Math.round(v/max*100)}%" title="฿${v.toLocaleString()}"></div>`).join('');
+    document.getElementById('chartLabels').innerHTML =
+      labels.map(l => `<span>${l}</span>`).join('');
+
+    // Recent orders (ดึงจาก orders ที่ paid ล่าสุด)
+    const recent = await apiFetch('/orders');
+    const recentPaid = recent.slice(0, 4);
+    document.getElementById('recentOrders').innerHTML = recentPaid.map(o => {
+      const t = new Date(o.created_at);
+      const timeStr = `${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} น.`;
+      const isDone = o.status === 'done' || o.status === 'paid';
+      return `
+        <div class="order-item">
+          <div>
+            <div style="font-size:13px;font-weight:600">#ORD-${o.id} · ${o.table_name}</div>
+            <div class="order-meta">${timeStr}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="order-amount">฿${Number(o.total_amount).toLocaleString()}</span>
+            <span class="badge ${isDone?'badge-green':'badge-yellow'}">${isDone?'เสร็จสิ้น':'รอชำระ'}</span>
+          </div>
+        </div>`;
+    }).join('') || '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">ยังไม่มีออร์เดอร์วันนี้</div>';
+
+  } catch (_) { /* handled by apiFetch */ }
+}
+
+// ════════════════════════════════
+// ORDERS BOARD
+// ════════════════════════════════
+async function loadOrders() {
+  try {
+    orders = await apiFetch('/orders');
+    renderOrders();
+    // poll ทุก 15 วินาที
+    clearInterval(window._orderPoll);
+    window._orderPoll = setInterval(loadOrders, 15000);
+  } catch (_) {}
+}
+
+function renderOrders() {
+  const waiting = orders.filter(o => o.status === 'waiting');
+  const cooking = orders.filter(o => o.status === 'cooking');
+  const done    = orders.filter(o => o.status === 'done');
+  document.getElementById('orderBadge').textContent = waiting.length || '';
+
+  document.getElementById('ordersBoard').innerHTML = `
+    <div class="board-col">
+      <div class="col-header waiting">รอรับออร์เดอร์ <span class="col-count">${waiting.length}</span></div>
+      ${waiting.map(orderCard).join('')}
+    </div>
+    <div class="board-col">
+      <div class="col-header cooking">กำลังทำ <span class="col-count">${cooking.length}</span></div>
+      ${cooking.map(orderCard).join('')}
+    </div>
+    <div class="board-col">
+      <div class="col-header done">เสร็จสิ้น <span class="col-count">${done.length}</span></div>
+      ${done.map(orderCard).join('')}
+    </div>`;
+}
+
+function orderCard(o) {
+  const items = o.items || [];
+  const total = items.reduce((s,i) => s + Number(i.price) * (i.qty||1), 0);
+  const t = new Date(o.created_at);
+  const timeStr = `${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} น.`;
+  const cardClass  = { waiting:'new-order', cooking:'cooking-order', done:'done-order' }[o.status] || '';
+  const badgeClass = { waiting:'new-badge',  cooking:'cooking-badge', done:'done-badge'  }[o.status] || '';
+  const badgeLabel = { waiting:'New',        cooking:'Cooking',       done:'Done'        }[o.status] || '';
+  const actionBtn  = o.status === 'waiting'
+    ? `<div class="order-actions">
+         <button class="order-btn accept-btn" onclick="acceptOrder(${o.id})">รับออร์เดอร์</button>
+         <button class="cancel-btn-small" onclick="cancelOrder(${o.id})">✕</button>
+       </div>`
+    : o.status === 'cooking'
+    ? `<button class="order-btn done-btn" onclick="doneOrder(${o.id})">เสิร์ฟแล้ว (Done)</button>`
+    : `<div style="text-align:right"><span class="badge badge-green">Done ✓</span></div>`;
+
+  return `
+    <div class="order-card ${cardClass}">
+      <div class="order-top">
+        <div>
+          <div class="order-table">โต๊ะ ${o.table_name}</div>
+          <div class="order-id">#ORD-${o.id} • ${timeStr}</div>
+        </div>
+        <span class="order-status-badge ${badgeClass}">${badgeLabel}</span>
+      </div>
+      <div class="order-items">
+        ${items.map(item => `
+          <div class="order-line">
+            <div>${item.qty||1}x ${item.product_name}
+              ${item.note ? `<div class="order-note">- ${item.note}</div>` : ''}
+            </div>
+            <div class="order-price">฿${Number(item.price)}</div>
+          </div>`).join('')}
+      </div>
+      ${actionBtn}
+      <div class="order-time">฿${total} รวม</div>
+    </div>`;
+}
+
+async function acceptOrder(id) {
+  await apiFetch(`/orders/${id}/status`, { method:'PUT', body: JSON.stringify({ status:'cooking' }) });
+  showToast('รับออร์เดอร์ #'+id+' แล้ว 🍳', 'success');
+  loadOrders();
+}
+async function doneOrder(id) {
+  await apiFetch(`/orders/${id}/status`, { method:'PUT', body: JSON.stringify({ status:'done' }) });
+  showToast('เสิร์ฟออร์เดอร์ #'+id+' แล้ว ✅', 'success');
+  loadOrders();
+}
+async function cancelOrder(id) {
+  if (!confirm('ยกเลิกออร์เดอร์ #'+id+'?')) return;
+  await apiFetch(`/orders/${id}`, { method:'DELETE' });
+  showToast('ยกเลิกออร์เดอร์ #'+id, 'error');
+  loadOrders();
+}
+
+// ════════════════════════════════
+// CATALOG
+// ════════════════════════════════
+async function loadCatalog() {
+  try {
+    products = await apiFetch('/products');
+    renderCatalog(products);
+  } catch (_) {}
+}
+
+function renderCatalog(list) {
+  document.getElementById('catalogBody').innerHTML = (list && list.length)
+    ? list.map(p => `
+        <div class="table-row">
+          <div class="product-img">${p.emoji || '☕'}</div>
+          <div>
+            <div class="product-name">${p.name} (${p.name_en || ''})
+              ${p.recommend ? '<span class="recommend-badge">⭐ แนะนำ</span>' : ''}
+            </div>
+            <div class="product-desc">${p.description || ''}</div>
+          </div>
+          <div><span class="cat-pill ${p.category==='Coffee'?'cat-coffee':'cat-bakery'}">${p.category}</span></div>
+          <div class="price-cost">฿${p.cost}</div>
+          <div class="price-sell">฿${p.price}</div>
+          <div class="toggle-wrap">
+            <button class="toggle ${p.sold_out ? '' : 'on'}" onclick="toggleSoldOut(${p.id},${p.sold_out})"></button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="edit-btn" onclick="openEditModal(${p.id})" title="แก้ไข">✏️</button>
+            <button class="edit-btn" onclick="deleteProduct(${p.id})" title="ลบ" style="color:#ef4444">🗑️</button>
+          </div>
+        </div>`)
+      .join('')
+    : '<div style="padding:30px;text-align:center;color:var(--muted)">ไม่พบเมนู</div>';
+}
+
+function filterCatalog(q) {
+  let list = products;
+  if (currentFilter !== 'all') list = list.filter(p => p.category === currentFilter);
+  if (q) list = list.filter(p =>
+    p.name.toLowerCase().includes(q.toLowerCase()) ||
+    (p.name_en||'').toLowerCase().includes(q.toLowerCase())
+  );
+  renderCatalog(list);
+}
+
+document.getElementById('filterTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-tab');
+  if (!btn) return;
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = btn.dataset.cat;
+  filterCatalog(document.getElementById('searchInput').value);
+});
+
+async function toggleSoldOut(id, current) {
+  await apiFetch(`/products/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ sold_out: current ? 0 : 1 }),
+  });
+  loadCatalog();
+}
+
+async function deleteProduct(id) {
+  if (!confirm('ลบเมนูนี้?')) return;
+  await apiFetch(`/products/${id}`, { method:'DELETE' });
+  showToast('ลบเมนูแล้ว', 'error');
+  loadCatalog();
+}
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'เพิ่มเมนูใหม่';
+  ['f_name','f_nameEn','f_desc','f_cost','f_price','f_emoji'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_cat').value = 'Coffee';
+  document.getElementById('productModal').classList.add('open');
+}
+
+function openEditModal(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'แก้ไขเมนู';
+  document.getElementById('f_name').value    = p.name;
+  document.getElementById('f_nameEn').value  = p.name_en || '';
+  document.getElementById('f_desc').value    = p.description || '';
+  document.getElementById('f_cat').value     = p.category;
+  document.getElementById('f_emoji').value   = p.emoji || '';
+  document.getElementById('f_cost').value    = p.cost;
+  document.getElementById('f_price').value   = p.price;
+  document.getElementById('productModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('productModal').classList.remove('open'); }
+
+async function saveProduct() {
+  const name  = document.getElementById('f_name').value.trim();
+  const price = +document.getElementById('f_price').value;
+  if (!name || !price) { showToast('กรุณากรอกชื่อและราคา', 'error'); return; }
+  const body = {
+    name,
+    name_en:     document.getElementById('f_nameEn').value,
+    description: document.getElementById('f_desc').value,
+    category:    document.getElementById('f_cat').value,
+    emoji:       document.getElementById('f_emoji').value || '☕',
+    cost:        +document.getElementById('f_cost').value,
+    price,
+  };
+  if (editingId) {
+    await apiFetch(`/products/${editingId}`, { method:'PUT', body: JSON.stringify(body) });
+    showToast('แก้ไขเมนูสำเร็จ ✅', 'success');
+  } else {
+    await apiFetch('/products', { method:'POST', body: JSON.stringify(body) });
+    showToast('เพิ่มเมนูใหม่แล้ว ✅', 'success');
+  }
+  closeModal();
+  loadCatalog();
+}
+
+// ════════════════════════════════
+// CASHIER  — จัดกลุ่ม orders ตาม table_name
+// ════════════════════════════════
+async function loadCashier() {
+  try {
+    // ดึง orders ที่ยัง active (waiting/cooking/done)
+    const activeOrders = await apiFetch('/orders');
+    // จัดกลุ่มตาม table_name
+    const tableMap = {};
+    activeOrders.forEach(o => {
+      if (!tableMap[o.table_name]) tableMap[o.table_name] = [];
+      tableMap[o.table_name].push(o);
+    });
+    renderCashierTables(tableMap);
+  } catch (_) {}
+}
+
+function renderCashierTables(tableMap) {
+  const entries = Object.entries(tableMap || {});
+  document.getElementById('cashierTables').innerHTML = entries.length
+    ? entries.map(([name, tOrders]) => {
+        const total = tOrders.reduce((s,o) => s + Number(o.total_amount), 0);
+        const isSelected = selectedTable && selectedTable.name === name;
+        return `
+          <div class="table-item ${isSelected?'selected':''}"
+               onclick="selectCashierTable('${name}', ${JSON.stringify(tOrders.map(o=>o.id))})">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div class="table-name">${name}</div>
+                <div class="table-info">${tOrders.length} รายการ (บิล)</div>
+              </div>
+              <div class="table-price">฿${total.toLocaleString()}</div>
+            </div>
+          </div>`;
+      }).join('')
+    : '<div style="color:var(--muted);font-size:14px;text-align:center;padding:20px">ไม่มีโต๊ะที่รอชำระ</div>';
+}
+
+function selectCashierTable(name, orderIds) {
+  selectedTable     = { name, orderIds };
+  selectedPayMethod = null;
+  renderBillPanel();
+  loadCashier(); // re-render เพื่อ highlight selected
+}
+
+async function renderBillPanel() {
+  if (!selectedTable) {
+    document.getElementById('billPanel').innerHTML =
+      '<div style="display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;color:var(--muted);gap:10px;font-size:14px"><div style="font-size:40px">💳</div><div>เลือกโต๊ะเพื่อดูรายละเอียด</div></div>';
+    return;
+  }
+  // ดึง orders ใหม่เพื่อความแม่นยำ
+  const allOrders = await apiFetch('/orders');
+  const bill  = allOrders.filter(o => selectedTable.orderIds.includes(o.id));
+  const total = bill.reduce((s,o) => s + Number(o.total_amount), 0);
+
+  document.getElementById('billPanel').innerHTML = `
+    <div class="bill-header">
+      <div>
+        <div class="bill-title">รายละเอียดบิล</div>
+        <div class="bill-table-tag">- ${selectedTable.name}</div>
+      </div>
+    </div>
+    <div class="bill-section" style="flex:1;overflow-y:auto">
+      <div class="bill-section-title">
+        รายการสั่งอาหาร - รวม ${bill.length} บิล
+        <span class="bill-status status-waiting">รอชำระ</span>
+      </div>
+      ${bill.map(o => (o.items||[]).map(item => `
+        <div class="bill-line">
+          <div class="bill-item-name">
+            ${item.qty||1}x ${item.product_name}
+            <div class="bill-item-note">${item.note ? '- '+item.note : ''}</div>
+          </div>
+          <div class="bill-item-price">฿${Number(item.price)}</div>
+        </div>`).join('')).join('')}
+    </div>
+    <div class="bill-section">
+      <div class="bill-section-title">ช่องทางการชำระ (Payment)</div>
+      <div class="payment-methods">
+        <div class="pay-method ${selectedPayMethod==='cash'?'selected':''}" onclick="selectPayMethod('cash')">
+          <div class="pay-method-icon">💵</div>
+          <div class="pay-method-label">เงินสด</div>
+        </div>
+        <div class="pay-method ${selectedPayMethod==='qr'?'selected':''}" onclick="selectPayMethod('qr')">
+          <div class="pay-method-icon">📱</div>
+          <div class="pay-method-label">สแกนจ่าย</div>
+        </div>
+      </div>
+    </div>
+    <div class="bill-totals">
+      <div class="total-row"><span>ราคาสุทธิ</span><span>฿${total.toLocaleString()}</span></div>
+      <div class="grand-total"><span>ยอดรวมที่ต้องชำระ</span><span>฿${total.toLocaleString()}</span></div>
+    </div>
+    <button class="pay-btn" onclick="processPay()">ชำระเงินเสร็จสิ้น</button>
+    <div class="pay-note">* หักกากทุกบิลนี้ขึ้นอยู่กับ สถานะครัวปัจจุบัน</div>`;
+}
+
+function selectPayMethod(method) {
+  selectedPayMethod = method;
+  renderBillPanel();
+}
+
+async function processPay() {
+  if (!selectedTable)   { showToast('เลือกโต๊ะก่อนนะครับ','error'); return; }
+  if (!selectedPayMethod) { showToast('เลือกช่องทางชำระก่อนนะครับ','error'); return; }
+  await apiFetch('/payment', {
+    method: 'POST',
+    body: JSON.stringify({ order_ids: selectedTable.orderIds, payment_method: selectedPayMethod }),
+  });
+  selectedTable = null;
+  document.getElementById('billPanel').innerHTML =
+    '<div style="display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;color:var(--green);gap:10px;font-size:14px"><div style="font-size:50px">✅</div><div style="font-weight:600;font-size:16px">ชำระเงินสำเร็จ!</div></div>';
+  showToast('ชำระเงินเรียบร้อย ✅ ขอบคุณครับ','success');
+  loadCashier();
+  setTimeout(() => {
+    document.getElementById('billPanel').innerHTML =
+      '<div style="display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;color:var(--muted);gap:10px;font-size:14px"><div style="font-size:40px">💳</div><div>เลือกโต๊ะเพื่อดูรายละเอียด</div></div>';
+  }, 2500);
+}
+
+// ════════════════════════════════
+// TOAST
+// ════════════════════════════════
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ════════════════════════════════
+// INIT
+// ════════════════════════════════
+loadDashboard();
+loadOrders();
+loadCatalog();
+</script>
+</body>
+</html>
